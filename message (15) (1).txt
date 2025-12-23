@@ -1,0 +1,453 @@
+repeat task.wait() until game:IsLoaded()
+getgenv().Config = {
+    TEAM = "Pirates" --Marines
+}
+local Config = getgenv().Config
+
+repeat task.wait() until game.Players.LocalPlayer
+repeat task.wait() until game.Players.LocalPlayer:FindFirstChild("PlayerGui")
+if game:GetService("Players").LocalPlayer.Team == nil then
+    repeat task.wait()
+        for i, v in pairs(game:GetService("Players").LocalPlayer.PlayerGui:GetChildren()) do
+            if string.find(v.Name, "Main") then
+                v.ChooseTeam.Container[Config.TEAM].Frame.TextButton.Size = UDim2.new(0, 10000, 0, 10000)
+                v.ChooseTeam.Container[Config.TEAM].Frame.TextButton.Position = UDim2.new(-4, 0, -5, 0)
+                v.ChooseTeam.Container[Config.TEAM].Frame.TextButton.BackgroundTransparency = 1
+                task.wait(.5)
+                game:GetService("VirtualInputManager"):SendMouseButtonEvent(0, 0, 0, true, game, 1);task.wait(0.05)
+                game:GetService("VirtualInputManager"):SendMouseButtonEvent(0, 0, 0, false, game, 1);task.wait(0.05)
+            end
+        end
+    until game.Players.LocalPlayer.Team ~= nil and game:IsLoaded()
+    task.wait(3)
+end
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
+local TeleportService = game:GetService("TeleportService")
+local RunService = game:GetService("RunService")
+local LocalPlayer = Players.LocalPlayer
+local replicated = ReplicatedStorage
+
+function AutoHaki()
+    local character = LocalPlayer.Character
+    if character and not character:FindFirstChild("HasBuso") then
+        local remote = ReplicatedStorage.Remotes.CommF_
+        if remote then
+            remote:InvokeServer("Buso")
+        end
+    end
+end
+
+function EquipWeapon(ToolSe)
+    if not getgenv().NotAutoEquip then
+        if LocalPlayer.Backpack:FindFirstChild(ToolSe) then
+            local Tool = LocalPlayer.Backpack:FindFirstChild(ToolSe)
+            wait(.1)
+            LocalPlayer.Character.Humanoid:EquipTool(Tool)
+        end
+    end
+end
+
+local isTeleporting = false
+
+function WaitHRP(q0)
+    if not q0 then return end
+    return q0.Character:WaitForChild("HumanoidRootPart", 9)
+end
+
+function CheckNearestTeleporter(aI)
+    local vcspos = aI.Position
+    local minDist = math.huge
+    local chosenTeleport = nil
+    local y = game.PlaceId
+    local TableLocations = {}
+    
+    if y == 2753915549 then
+        TableLocations = {
+            ["Sky3"] = Vector3.new(-7894, 5547, -380),
+            ["Sky3Exit"] = Vector3.new(-4607, 874, -1667),
+            ["UnderWater"] = Vector3.new(61163, 11, 1819),
+            ["Underwater City"] = Vector3.new(61165.19140625, 0.18704631924629211, 1897.379150390625),
+            ["Pirate Village"] = Vector3.new(-1242.4625244140625, 4.787059783935547, 3901.282958984375),
+            ["UnderwaterExit"] = Vector3.new(4050, -1, -1814)
+        }
+    elseif y == 4442272183 then
+        TableLocations = {
+            ["Swan Mansion"] = Vector3.new(-390, 332, 673),
+            ["Swan Room"] = Vector3.new(2285, 15, 905),
+            ["Cursed Ship"] = Vector3.new(923, 126, 32852),
+            ["Zombie Island"] = Vector3.new(-6509, 83, -133)
+        }
+    elseif y == 7449423635 then
+        TableLocations = {
+            ["Floating Turtle"] = Vector3.new(-12462, 375, -7552),
+            ["Hydra Island"] = Vector3.new(5657.88623046875, 1013.0790405273438, -335.4996337890625),
+            ["Mansion"] = Vector3.new(-12462, 375, -7552),
+            ["Castle"] = Vector3.new(-5036, 315, -3179),
+            ["Dimensional Shift"] = Vector3.new(-2097.3447265625, 4776.24462890625, -15013.4990234375),
+            ["Beautiful Pirate"] = Vector3.new(5319, 23, -93),
+            ["Beautiful Room"] = Vector3.new(5314.58203, 22.5364361, -125.942276, 1, 2.14762768e-08, -1.99111154e-13, -2.14762768e-08, 1, -3.0510602e-08, 1.98455903e-13, 3.0510602e-08, 1),
+            ["Temple of Time"] = Vector3.new(28286, 14897, 103)
+        }
+    end
+    
+    for _, v in pairs(TableLocations) do
+        local dist = (v - vcspos).Magnitude
+        if dist < minDist then
+            minDist = dist
+            chosenTeleport = v
+        end
+    end
+    
+    local playerPos = LocalPlayer.Character.HumanoidRootPart.Position
+    if minDist <= (vcspos - playerPos).Magnitude then
+        return chosenTeleport
+    end
+end
+
+function requestEntrance(teleportPos)
+    ReplicatedStorage.Remotes.CommF_:InvokeServer("requestEntrance", teleportPos)
+    local char = LocalPlayer.Character.HumanoidRootPart
+    char.CFrame = char.CFrame + Vector3.new(0, 50, 0)
+    task.wait(0.5)
+end
+
+function topos(Pos)
+    local plr = LocalPlayer
+    if plr.Character and plr.Character.Humanoid.Health > 0 and plr.Character:FindFirstChild("HumanoidRootPart") then
+        local Distance = (Pos.Position - plr.Character.HumanoidRootPart.Position).Magnitude
+        if not Pos then return end
+        
+        local nearestTeleport = CheckNearestTeleporter(Pos)
+        if nearestTeleport then
+            requestEntrance(nearestTeleport)
+        end
+        
+        if not plr.Character:FindFirstChild("PartTele") then
+            local PartTele = Instance.new("Part", plr.Character)
+            PartTele.Size = Vector3.new(10, 1, 10)
+            PartTele.Name = "PartTele"
+            PartTele.Anchored = true
+            PartTele.Transparency = 1
+            PartTele.CanCollide = true
+            PartTele.CFrame = WaitHRP(plr).CFrame 
+            
+            PartTele:GetPropertyChangedSignal("CFrame"):Connect(function()
+                if not isTeleporting then return end
+                task.wait()
+                if plr.Character and plr.Character:FindFirstChild("HumanoidRootPart") then
+                    WaitHRP(plr).CFrame = PartTele.CFrame
+                end
+            end)
+        end
+        
+        isTeleporting = true
+        local TweenSpeed = 300
+        local Tween = game:GetService("TweenService"):Create(
+            plr.Character.PartTele, 
+            TweenInfo.new(Distance / TweenSpeed, Enum.EasingStyle.Linear), 
+            {CFrame = Pos}
+        )
+        Tween:Play()
+        
+        Tween.Completed:Connect(function(status)
+            if status == Enum.PlaybackState.Completed then
+                if plr.Character:FindFirstChild("PartTele") then
+                    plr.Character.PartTele:Destroy()
+                end
+                isTeleporting = false
+            end
+        end)
+    end
+end
+
+local PosY = 30
+local Weapon = "Melee"
+
+task.spawn(function()
+    while wait() do
+        pcall(function()
+            if Weapon == "Melee" then
+                for j, c in pairs(LocalPlayer.Backpack:GetChildren()) do
+                    if c.ToolTip == "Melee" then
+                        if LocalPlayer.Backpack:FindFirstChild(tostring(c.Name)) then
+                            Weapon = c.Name
+                        end
+                    end
+                end
+            elseif Weapon == "Sword" then
+                for j, c in pairs(LocalPlayer.Backpack:GetChildren()) do
+                    if c.ToolTip == "Sword" then
+                        if LocalPlayer.Backpack:FindFirstChild(tostring(c.Name)) then
+                            Weapon = c.Name
+                        end
+                    end
+                end
+            elseif Weapon == "Gun" then
+                for j, c in pairs(LocalPlayer.Backpack:GetChildren()) do
+                    if c.ToolTip == "Gun" then
+                        if LocalPlayer.Backpack:FindFirstChild(tostring(c.Name)) then
+                            Weapon = c.Name
+                        end
+                    end
+                end
+            elseif Weapon == "Fruit" then
+                for j, c in pairs(LocalPlayer.Backpack:GetChildren()) do
+                    if c.ToolTip == "Blox Fruit" then
+                        if LocalPlayer.Backpack:FindFirstChild(tostring(c.Name)) then
+                            Weapon = c.Name
+                        end
+                    end
+                end
+            end
+        end)
+    end
+end)
+
+function h()
+    local module = (loadstring(game:HttpGet("https://raw.githubusercontent.com/raw-scriptpastebin/FE/main/Server_Hop_Settings")))()
+    module:Teleport(game.PlaceId)
+end
+
+GetConnectionEnemies = function(a)
+    for i, v in pairs(replicated:GetChildren()) do
+        if v:IsA("Model") and ((typeof(a) == "table" and table.find(a, v.Name)) or v.Name == a) and v:FindFirstChild("Humanoid") and v.Humanoid.Health > 0 then
+            return v
+        end
+    end
+    for i, v in next, game.Workspace.Enemies:GetChildren() do
+        if v:IsA("Model") and ((typeof(a) == "table" and table.find(a, v.Name)) or v.Name == a) and v:FindFirstChild("Humanoid") and v.Humanoid.Health > 0 then
+            return v
+        end
+    end
+end
+_G.Auto_Rainbow_Haki = true
+spawn(function()
+    pcall(function()
+        while wait(0.1) do
+            if _G.Auto_Rainbow_Haki then
+                if LocalPlayer.PlayerGui.Main.Quest.Visible == false then
+                    if _G.Auto_Rainbow_Haki then
+                        if LocalPlayer.PlayerGui.Main.Quest.Visible == false then
+                            replicated.Remotes.CommF_:InvokeServer("HornedMan", "Bet")
+                        end
+                    else
+                        Rainbow1 = CFrame.new(-11892.0703125, 930.57672119141, -8760.1591796875)
+                        if (LocalPlayer.Character.HumanoidRootPart.CFrame ~= Rainbow1) then
+                            topos(Rainbow1)
+                        elseif (LocalPlayer.Character.HumanoidRootPart.CFrame == Rainbow1) then
+                            wait(1)
+                            replicated.Remotes.CommF_:InvokeServer("HornedMan", "Bet")
+                        end
+                    end
+                    
+                elseif LocalPlayer.PlayerGui.Main.Quest.Visible == true and string.find(LocalPlayer.PlayerGui.Main.Quest.Container.QuestTitle.Title.Text, "Stone") then
+                    local v = GetConnectionEnemies("Stone")
+                    if v then
+                        repeat
+                            wait()
+                            AutoHaki()
+                            EquipWeapon(Weapon)
+                            v.Humanoid.WalkSpeed = 0
+                            v.HumanoidRootPart.Size = Vector3.new(1, 1, 1)
+                            topos(v.HumanoidRootPart.CFrame * CFrame.new(0, 30, 0))
+                        until _G.Auto_Rainbow_Haki == false or v.Humanoid.Health <= 0 or not v.Parent or LocalPlayer.PlayerGui.Main.Quest.Visible == false
+                    else
+                        topos(CFrame.new(-1086.11621, 38.8425903, 6768.71436, 0.0231462717, -0.592676699, 0.805107772, 2.03251839e-05, 0.805323839, 0.592835128, -0.999732077, -0.0137055516, 0.0186523199))
+                        wait(5)
+                        if not GetConnectionEnemies("Stone") then
+                            HopFunc()
+                        end
+                    end
+                    
+                elseif LocalPlayer.PlayerGui.Main.Quest.Visible == true and string.find(LocalPlayer.PlayerGui.Main.Quest.Container.QuestTitle.Title.Text, "Hydra Leader") then
+                    local v = GetConnectionEnemies("Hydra Leader")
+                    if v then
+                        repeat
+                            task.wait()
+                            AutoHaki()
+                            EquipWeapon(Weapon)
+                            v.Humanoid.WalkSpeed = 0
+                            v.HumanoidRootPart.Size = Vector3.new(1, 1, 1)
+                            topos(v.HumanoidRootPart.CFrame * CFrame.new(0, 30, 0))
+                        until _G.Auto_Rainbow_Haki == false or v.Humanoid.Health <= 0 or not v.Parent or LocalPlayer.PlayerGui.Main.Quest.Visible == false
+                    else
+                        requestEntrance(Vector3.new(5643.45263671875, 1013.0858154296875, -340.51025390625))
+                        local framelong1 = Vector3.new(5643.45263671875, 1013.0858154296875, -340.51025390625)
+                        local framelong2 = CFrame.new(5821.89794921875, 1019.0950927734375, -73.71923065185547)
+                        if (LocalPlayer.Character.HumanoidRootPart.CFrame.Position == framelong1) then
+                            topos(framelong2)
+                        end
+                        wait(5)
+                        if not GetConnectionEnemies("Hydra Leader") then
+                            HopFunc()
+                        end
+                    end
+                    
+                elseif LocalPlayer.PlayerGui.Main.Quest.Visible == true and string.find(LocalPlayer.PlayerGui.Main.Quest.Container.QuestTitle.Title.Text, "Kilo Admiral") then
+                    local v = GetConnectionEnemies("Kilo Admiral")
+                    if v then
+                        repeat
+                            task.wait()
+                            AutoHaki()
+                            EquipWeapon(Weapon)
+                            v.Humanoid.WalkSpeed = 0
+                            v.HumanoidRootPart.Size = Vector3.new(1, 1, 1)
+                            topos(v.HumanoidRootPart.CFrame * CFrame.new(0, 30, 0))
+                        until _G.Auto_Rainbow_Haki == false or v.Humanoid.Health <= 0 or not v.Parent or LocalPlayer.PlayerGui.Main.Quest.Visible == false
+                    else
+                        topos(CFrame.new(2877.61743, 423.558685, -7207.31006, -0.989591599, -0, -0.143904909, -0, 1.00000012, -0, 0.143904924, 0, -0.989591479))
+                        wait(5)
+                        if not GetConnectionEnemies("Kilo Admiral") then
+                            HopFunc()
+                        end
+                    end
+                    
+                elseif LocalPlayer.PlayerGui.Main.Quest.Visible == true and string.find(LocalPlayer.PlayerGui.Main.Quest.Container.QuestTitle.Title.Text, "Captain Elephant") then
+                    local v = GetConnectionEnemies("Captain Elephant")
+                    if v then
+                        repeat
+                            task.wait()
+                            AutoHaki()
+                            EquipWeapon(Weapon)
+                            v.Humanoid.WalkSpeed = 0
+                            v.HumanoidRootPart.Size = Vector3.new(1, 1, 1)
+                            topos(v.HumanoidRootPart.CFrame * CFrame.new(0, 30, 0))
+                        until _G.Auto_Rainbow_Haki == false or v.Humanoid.Health <= 0 or not v.Parent or LocalPlayer.PlayerGui.Main.Quest.Visible == false
+                    else
+                        local gamergayror1 = Vector3.new(-12471.169921875, 374.94024658203, -7551.677734375)
+                        local gamergayror2 = CFrame.new(-13376.7578125, 433.28689575195, -8071.392578125)
+                        if (LocalPlayer.Character.HumanoidRootPart.CFrame.Position == gamergayror1) then
+                            topos(gamergayror2)
+                        end
+                        wait(5)
+                        if not GetConnectionEnemies("Captain Elephant") then
+                            HopFunc()
+                        end
+                    end
+                    
+                elseif LocalPlayer.PlayerGui.Main.Quest.Visible == true and string.find(LocalPlayer.PlayerGui.Main.Quest.Container.QuestTitle.Title.Text, "Beautiful Pirate") then
+                    local v = GetConnectionEnemies("Beautiful Pirate")
+                    if v then
+                        repeat
+                            task.wait()
+                            AutoHaki()
+                            EquipWeapon(Weapon)
+                            v.Humanoid.WalkSpeed = 0
+                            v.HumanoidRootPart.Size = Vector3.new(1, 1, 1)
+                            topos(v.HumanoidRootPart.CFrame * CFrame.new(0, 30, 0))
+                        until _G.Auto_Rainbow_Haki == false or v.Humanoid.Health <= 0 or not v.Parent or LocalPlayer.PlayerGui.Main.Quest.Visible == false
+                    else
+                        replicated.Remotes.CommF_:InvokeServer("requestEntrance", Vector3.new(5314.58203125, 22.536437988281, -125.94227600098))
+                        task.wait(0.5)
+                        topos(CFrame.new(5241.0634765625, 89.48828887939453, 199.14654541015625))
+                        wait(5)
+                        if not GetConnectionEnemies("Beautiful Pirate") then
+                            HopFunc()
+                        end
+                    end
+                end
+            end
+        end
+    end)
+end)
+
+HopFunc = function()
+    return loadstring(game:HttpGet("https://raw.githubusercontent.com/catdzs1tg/W-aZUi/refs/heads/main/Ch%C2%B0a%20c%C3%B3%20ti%C3%AAu%20%C3%BD%C3%BD-obfuscated.lua"))()
+end
+local Modules = ReplicatedStorage:WaitForChild("Modules")
+local Net = Modules:WaitForChild("Net")
+local RegisterAttack = Net:WaitForChild("RE/RegisterAttack")
+local RegisterHit = Net:WaitForChild("RE/RegisterHit")
+
+local SUCCESS_FLAGS, COMBAT_REMOTE_THREAD = pcall(function()
+    return require(Modules.Flags).COMBAT_REMOTE_THREAD or false
+end)
+
+local SUCCESS_HIT, HIT_FUNCTION = pcall(function()
+    return (getmenv or getsenv)(Net)._G.SendHitsToServer
+end)
+
+function SendAttack(Cooldown, Args)
+    RegisterAttack:FireServer(Cooldown)
+    if SUCCESS_FLAGS and COMBAT_REMOTE_THREAD and SUCCESS_HIT and HIT_FUNCTION then
+        HIT_FUNCTION(Args[1], Args[2])
+    else
+        RegisterHit:FireServer(Args[1], Args[2])
+    end
+end
+
+local FastAttack = {
+    Distance = 150,
+    AttackMobs = true,
+    AttackPlayers = false,
+    Debounce = 0
+}
+
+function FastAttack:IsEntityAlive(entity)
+    local humanoid = entity and entity:FindFirstChild("Humanoid")
+    return humanoid and humanoid.Health > 0
+end
+
+function FastAttack:GetTargets(character)
+    if not character or not character:FindFirstChild("HumanoidRootPart") then return {} end
+    local playerPos = character.HumanoidRootPart.Position
+    local targets = {}
+
+    if self.AttackMobs then
+        for _, enemy in ipairs(Workspace.Enemies:GetChildren()) do
+            local rootPart = enemy:FindFirstChild("HumanoidRootPart")
+            local head = enemy:FindFirstChild("Head")
+            if rootPart and self:IsEntityAlive(enemy) and (rootPart.Position - playerPos).Magnitude <= self.Distance then
+                table.insert(targets, {enemy, head or rootPart})
+            end
+        end
+    end
+
+    if self.AttackPlayers then
+        for _, otherPlayer in ipairs(Players:GetPlayers()) do
+            if otherPlayer ~= LocalPlayer and otherPlayer.Character then
+                local rootPart = otherPlayer.Character:FindFirstChild("HumanoidRootPart")
+                if rootPart and self:IsEntityAlive(otherPlayer.Character) and (rootPart.Position - playerPos).Magnitude <= self.Distance then
+                    table.insert(targets, {otherPlayer.Character, rootPart})
+                end
+            end
+        end
+    end
+
+    return targets
+end
+
+function FastAttack:Attack()
+    local character = LocalPlayer.Character
+    if not character or not character:FindFirstChild("HumanoidRootPart") then return end
+    local weapon = character:FindFirstChildOfClass("Tool")
+    if not weapon then return end
+    
+    local currentTime = tick()
+    if currentTime - self.Debounce < 0.1 then return end
+    self.Debounce = currentTime
+    
+    local targets = self:GetTargets(character)
+    if #targets == 0 then return end
+    
+    local hitTargets = {}
+    for _, target in ipairs(targets) do
+        table.insert(hitTargets, {target[1], target[2]})
+    end
+    
+    pcall(function()
+        SendAttack(0.1, {hitTargets[1][2], hitTargets})
+        task.wait(0.15)
+    end)
+end
+
+task.spawn(function()
+    while task.wait() do
+        pcall(function()
+            FastAttack:Attack()
+        end)
+    end
+end)
